@@ -2119,6 +2119,13 @@ curl -i -X POST http://localhost:9000/activities \
 > 2. **`consultedSpecialists` is model self-reported and best-effort.** Small models under-report which
 >    specialists they consulted; the coordinator *does* delegate dynamically, but the reported list can be
 >    incomplete. Ground-truth via runtime notifications is a logged follow-up.
+> 3. **Schema-echo on the typed completion (2026-11-29).** At the default temperature, qwen3:8b sometimes
+>    emitted a JSON *schema* fragment (e.g. `{"items":{"type":"string"},"type":"array"}`) in place of a
+>    *value*, which threw at result-read time and made a completed task unreadable. Fixed by an **example
+>    completion** in the coordinator instructions plus **`ollama.temperature = 0.1`** (0 schema-echo in 17/17
+>    live runs), with `LenientStringListDeserializer` as a crash-floor that degrades any stray non-array to
+>    `[]` rather than 500-ing. See specs/009 research **D10**. (`qwen3.5:9b` was tried and is too slow here —
+>    65 s model-request timeouts; Gemini `gemini-2.5-flash` is the reliable non-local fallback.)
 >
 > *Verified live* (Ollama `qwen3:8b`): `POST /activities {Boston, outdoorsy/with kids}` → after polling,
 > `200` with a coherent kid-friendly park/kites suggestion, `weatherConsidered:"clear skies, 20°C"` (the
