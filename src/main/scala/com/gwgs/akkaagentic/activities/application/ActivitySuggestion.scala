@@ -2,6 +2,7 @@ package com.gwgs.akkaagentic.activities.application
 
 import akka.javasdk.annotations.Description
 import com.fasterxml.jackson.annotation.{JsonCreator, JsonProperty}
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize
 
 /** The typed result of a `SUGGEST` task — what the coordinator produces when it completes.
   *
@@ -21,6 +22,7 @@ final case class ActivitySuggestion @JsonCreator() (
     @Description("The weather conditions the suggestion took into account; empty if none.")
     weatherConsidered: String,
     @JsonProperty("consultedSpecialists")
+    @JsonDeserialize(`using` = classOf[LenientStringListDeserializer])
     @Description(
       "The specialist agents consulted while producing this suggestion (e.g. weather-specialist, " +
         "activity-specialist); empty if none."
