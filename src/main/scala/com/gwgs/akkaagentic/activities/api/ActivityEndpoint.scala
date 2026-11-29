@@ -45,13 +45,15 @@ object ActivityEndpoint:
     SuggestionReply(
       s.suggestion,
       Option(s.weatherConsidered).map(_.trim).filterNot(_.isBlank),
-      s.consultedSpecialists.asScala.toList
+      Option(s.consultedSpecialists).map(_.asScala.toList).getOrElse(Nil)
     )
 
 @HttpEndpoint
 @Acl(allow = Array(new Acl.Matcher(principal = Acl.Principal.INTERNET)))
 class ActivityEndpoint(componentClient: ComponentClient):
   import ActivityEndpoint.*
+
+  private val log = org.slf4j.LoggerFactory.getLogger(classOf[ActivityEndpoint])
 
   /** Start a coordination task. Validates the request first; invalid input returns `400` without
     * starting a task or invoking the model. On success, runs a single task on a fresh coordinator
@@ -81,9 +83,11 @@ class ActivityEndpoint(componentClient: ComponentClient):
             unprocessable(snapshot.failureReason().orElse("the coordinator could not produce a suggestion"))
           case _ =>
             HttpResponses.notFound("suggestion not ready") // task exists, still coordinating
-      case scala.util.Failure(_) =>
-        // The task id was never issued (or a transient read error): distinct from "not ready".
-        HttpResponses.notFound("no task with that id")
+      case scala.util.Failure(e) =>
+        // Safety net: a COMPLETED task whose result still won't deserialize. Surface the real cause
+        // instead of mislabeling it "unknown id". (The lenient deserializer should prevent this.)
+        log.error(s"forTask($taskId).get(SUGGEST) threw ${e.getClass.getName}: ${e.getMessage}", e)
+        HttpResponses.notFound(s"task lookup failed: ${e.getClass.getSimpleName}: ${e.getMessage}")
 
   /** 422 Unprocessable Content — a terminal task failure, distinct from 404 (not ready) and 200. */
   private def unprocessable(reason: String): HttpResponse =

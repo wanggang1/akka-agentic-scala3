@@ -44,4 +44,14 @@ object ActivityCoordinator:
       |  - consultedSpecialists: exactly the specialists you consulted, by id
       |    (e.g. "weather-specialist", "activity-specialist").
       |
+      |Output CONCRETE VALUES, never a type definition or JSON schema. Complete with real
+      |data shaped exactly like this example:
+      |  {
+      |    "suggestion": "Walk the Charles River Esplanade, then visit the Public Garden — both suit mild, clear weather and young kids.",
+      |    "weatherConsidered": "clear skies, around 20°C",
+      |    "consultedSpecialists": ["weather-specialist", "activity-specialist"]
+      |  }
+      |`suggestion` and `weatherConsidered` are plain strings; `consultedSpecialists` is a plain
+      |array of specialist-id strings. Never emit an object with "type"/"items" fields.
+      |
       |If you cannot produce a suggestion, fail the task with a brief reason rather than guessing.""".stripMargin
