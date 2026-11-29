@@ -45,7 +45,7 @@ object ActivityEndpoint:
     SuggestionReply(
       s.suggestion,
       Option(s.weatherConsidered).map(_.trim).filterNot(_.isBlank),
-      s.consultedSpecialists.asScala.toList
+      Option(s.consultedSpecialists).map(_.asScala.toList).getOrElse(Nil)
     )
 
 @HttpEndpoint
