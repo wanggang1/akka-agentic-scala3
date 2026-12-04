@@ -99,6 +99,50 @@ Point any MCP client that speaks Streamable HTTP at `http://localhost:9000/mcp`,
 and call it — a nice-to-have end-to-end confirmation, not a gate. The client-side `.mcpTools()` path
 (an Akka agent *consuming* a remote MCP server) is a separate, future, live-only capability.
 
+## How `KnowledgeStore` is injected (ServiceSetup)
+
+`KnowledgeStore` is **not an Akka component** — it's a plain utility that owns an in-process ONNX
+embedding model and an in-memory vector store, both expensive to build. It reaches the endpoint by
+constructor injection:
+
+```scala
+class KnowledgeMcpEndpoint(knowledgeStore: KnowledgeStore):   // asked for by type
+```
+
+The SDK supplies any *non-SDK* constructor type from a `DependencyProvider`, which the service's
+`@Setup` class (`Bootstrap`) overrides:
+
+```scala
+override def createDependencyProvider(): DependencyProvider =
+  val knowledgeStore = KnowledgeStore.fromCorpus()           // built ONCE, eagerly, at startup
+  new DependencyProvider:
+    override def getDependency[T](cls: Class[T]): T =
+      if cls == classOf[KnowledgeStore] then knowledgeStore.asInstanceOf[T]
+      else null.asInstanceOf[T]
+```
+
+What this gives you:
+
+- **Loaded at application start.** `createDependencyProvider()` runs at service (and TestKit) startup.
+  The `val knowledgeStore = KnowledgeStore.fromCorpus()` evaluates there, so the ONNX model load and
+  vector-store seeding happen **before the first request** — not on the first `/mcp` call.
+- **One instance, shared.** The SDK uses *a single provider for the entire service instance*. Our
+  provider closes over that one `knowledgeStore` val, so every component asking for a `KnowledgeStore`
+  — `KnowledgeMcpEndpoint`, `DocsEndpoint`, `CitedDocsEndpoint`, `GroundedCitedPrep` — receives the
+  **same** object. The model is loaded and the corpus embedded exactly once, no matter how many
+  endpoints or requests use it. (This is the mechanism behind the "one retrieval, two surfaces" note
+  below.)
+- **Why sharing is safe here.** Endpoint instances are short-lived (a fresh one may handle each
+  request), but the injected dependency outlives them. The SDK's rule is that a shared dependency
+  *"must … be thread safe since they will be shared by any component instance … running in parallel."*
+  `KnowledgeStore` qualifies: it is seeded once at construction and only **read** afterward
+  (effectively immutable), so concurrent `retrieve` calls are safe without locks.
+
+Interop note: `DependencyProvider` is keyed on `Class`, not a Java method reference, so — unlike the
+Workflow/entity component clients (§4, §6) — it is cleanly implementable from Scala with no
+method-reference wall (research R1, R5; README §11). See
+`akka-context/sdk/setup-and-dependency-injection.html.md` for the general pattern.
+
 ## Notes
 
 - **Interop verdict:** `@McpEndpoint` is Scala-clean (no method-ref wall — it's an endpoint invoked
