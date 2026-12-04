@@ -17,7 +17,8 @@ curl -s -X POST http://localhost:9000/mcp \
   -H "Content-Type: application/json" \
   -H "Accept: application/json, text/event-stream" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
-# → advertises tool "retrieve" with an input schema: required "question", optional "maxResults".
+# → advertises tool "retrieve" with an input schema: a single required "question"
+#   (no "maxResults" — the tool returns a fixed top-3; see the note below).
 ```
 
 ## Call the tool
@@ -33,16 +34,23 @@ curl -s -X POST http://localhost:9000/mcp \
 #   [{"source":"cap-4-session-memory","score":0.79,"text":"..."}, ...]
 ```
 
-Ask for fewer results, and try a paraphrase (no shared keywords) — the memory passage still ranks
-first, proving semantic (not keyword) retrieval:
+Try a paraphrase (no shared keywords) — the durability passage still ranks **first** of the three,
+proving semantic (not keyword) retrieval:
 
 ```shell
 curl -s -X POST http://localhost:9000/mcp -H "Content-Type: application/json" \
   -H "Accept: application/json, text/event-stream" \
   -d '{"jsonrpc":"2.0","id":3,"method":"tools/call",
-       "params":{"name":"retrieve","arguments":{"question":"what keeps state alive after a crash without persistence code?","maxResults":1}}}'
-# → single top passage, e.g. "durability-tasks".
+       "params":{"name":"retrieve","arguments":{"question":"what keeps state alive after a crash without persistence code?"}}}'
+# → top-3 passages, score-descending; "durability-tasks" ranks first.
 ```
+
+> **No `maxResults` on SDK 3.6.0.** The tool accepts only `question` and always returns a fixed top-3.
+> A tunable `maxResults` was designed (spec SC-006) but can't be expressed cleanly on this SDK (the
+> `Optional[T]` bare-param binding bug — see `KnowledgeMcpEndpoint` scaladoc and research R2), so the
+> parameter is **not implemented**. Passing `"maxResults":1` in `arguments` is silently **ignored** by
+> the SDK's argument binding (unknown JSON keys are dropped) — which is why you still receive 3 results,
+> not a service bug. Re-adding it is a tracked TODO for the next SDK upgrade.
 
 Blank question is rejected before any retrieval (validation-first, reuses cap-8's message):
 
