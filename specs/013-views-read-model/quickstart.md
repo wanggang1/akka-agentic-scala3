@@ -72,4 +72,5 @@ mvn compile exec:java -Dakka.javasdk.dev-mode.persistence.enabled=true
 | The derivation (**Scala**, pure) | `src/main/scala/com/gwgs/akkaagentic/todos/domain/TodoSummary.scala` |
 | The endpoint (**Java**) | `src/main/java/com/gwgs/akkaagentic/todos/api/TodoSummaryEndpoint.java` — Java because `ViewClient` is method-reference-only (research R1) |
 | The descriptor | `src/main/resources/META-INF/akka-javasdk-components_…conf` — new `view` key (research R4) |
+| How a View works | [`concepts.md`](concepts.md) — handler dispatch by parameter type, row keying by subject, KVE-whole-state vs ESE-per-event, and why the `@Query` method bodies never run |
 | The finding | README "Scala interop notes" §13 and `FINDINGS.md` |
