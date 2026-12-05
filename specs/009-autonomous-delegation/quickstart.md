@@ -2,6 +2,9 @@
 
 **Feature**: 009-autonomous-delegation · **Date**: 2026-08-07
 
+> New to this capability? Read [`concepts.md`](concepts.md) for how cap-7's declared **Delegation
+> capability** differs from cap-6's hand-rolled `@FunctionTool` forwarding, and when to use each.
+
 ## Run locally (Ollama, no key)
 
 ```shell
