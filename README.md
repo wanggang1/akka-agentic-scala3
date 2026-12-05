@@ -741,7 +741,9 @@ writing components in Scala needs explicit workarounds:
       projection is driven by publishing entity state directly, so correctness is fully deterministic
       offline — no live-only caveat, unlike cap-6's recall or cap-7's delegation.
 
-    No `pom.xml` change was needed. See specs/013 research R1–R6.
+    No `pom.xml` change was needed. See specs/013 research R1–R6, and
+    `specs/013-views-read-model/concepts.md` for how the runtime drives a View (handler dispatch,
+    row keying, projection, and why the `@Query` method bodies never run).
 
 14. **Guardrails are the first thing the platform builds *from* our code rather than calling *into* it —
     and every Scala class form loads, which is not what the bytecode suggested.** Capability 12
